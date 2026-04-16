@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Candidate Portal</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<script>
+if (!localStorage.getItem("token")) {
+  window.location.href = "user-login.html";
+}
+</script>
+
+<div class="top-header">
+    <a href="#" onclick="goBack()" class="back-btn">← Back</a>
+    <span class="welcome-text">Welcome, <span id="userName"></span></span>
+    <a href="#" onclick="logout()" class="logout-btn">🚪 Logout</a>
+</div>
+
+<h1>✨ AI Candidate Portal</h1>
+
+<div class="upload-box">
+    <h2>Upload Your Resume</h2>
+    <input type="file" id="resumeFile" accept=".pdf,.docx,.txt" title="Select a PDF, DOCX, or TXT resume file" placeholder="Choose file">
+    <button onclick="uploadResume()" class="full-width-btn">Analyze Resume</button>
+    <button onclick="loadAllResumes()" class="full-width-btn">Show Resume Scores</button>
+    <div id="result"></div>
+    <div class="chart-container">
+      <canvas id="resumeChart"></canvas>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.getElementById("userName").innerText = localStorage.getItem("name") || "User";
+
+function logout() {
+  localStorage.removeItem("token");
+  localStorage.removeItem("role");
+  localStorage.removeItem("name");
+  window.location.href = "user-login.html";
+}
+
+function goBack() {
+  localStorage.removeItem("token");
+  localStorage.removeItem("role");
+  localStorage.removeItem("name");
+  window.location.href = "user-login.html";
+}
+</script>
+<script src="script.js"></script>
+</body>
+</html>

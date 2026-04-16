@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <title>Admin Dashboard - AI Resume Screener</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<script>
+if (!localStorage.getItem("token") || localStorage.getItem("role") !== "admin") {
+  window.location.href = "admin-login.html";
+}
+</script>
+
+<div class="sidebar">
+  <h2>Admin Panel</h2>
+  <a href="#dashboard" class="active">📊 Dashboard</a>
+  <a href="#resumes">📄 Resumes</a>
+  <a href="#analysis">🔍 Analysis</a>
+  <a href="#history">📜 History</a>
+  <a href="#" onclick="logout()">🚪 Logout</a>
+</div>
+
+<div class="main-content">
+  <div class="top-header">
+    <a href="#" onclick="goBack()" class="back-btn">← Back</a>
+    <h1>✨ AI Recruiter Dashboard</h1>
+  </div>
+  <p>Welcome, <span id="adminName"></span></p>
+
+  <div id="dashboard" class="section">
+    <h2>📊 Statistics</h2>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <h3>Total Resumes</h3>
+        <p id="totalResumes">0</p>
+      </div>
+      <div class="stat-card">
+        <h3>Average Score</h3>
+        <p id="avgScore">0%</p>
+      </div>
+    </div>
+    <canvas id="statsChart" width="400" height="200"></canvas>
+  </div>
+
+  <div id="resumes" class="section">
+    <h2>📄 Uploaded Resumes</h2>
+    <input type="text" id="searchResumes" placeholder="Search resumes..." onkeyup="filterResumes()">
+    <table>
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>Resume</th>
+          <th>Score</th>
+          <th>Skills</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="resumeTable"></tbody>
+    </table>
+  </div>
+
+  <div id="analysis" class="section">
+    <h2>🔍 Resume Analysis</h2>
+    <textarea id="jobText" rows="5" placeholder="Paste job description here..."></textarea>
+    <div id="matchResult"></div>
+  </div>
+
+  <div id="history" class="section">
+    <h2>📜 Match History</h2>
+    <button onclick="clearAll()">Clear All History</button>
+    <table>
+      <thead>
+        <tr>
+          <th>Resume</th>
+          <th>Score</th>
+          <th>Matched Skills</th>
+          <th>Missing Skills</th>
+          <th>Date</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="historyTable"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+function logout(){
+  localStorage.removeItem("token");
+  localStorage.removeItem("role");
+  localStorage.removeItem("name");
+  window.location.href = "admin-login.html";
+}
+
+function goBack() {
+  localStorage.removeItem("token");
+  localStorage.removeItem("role");
+  localStorage.removeItem("name");
+  window.location.href = "admin-login.html";
+}
+
+document.getElementById("adminName").innerText = localStorage.getItem("name") || "Admin";
+
+async function loadResumes(){
+  const token = localStorage.getItem("token");
+  const res = await fetch("/api/admin/resumes", {
+    headers: { "Authorization": `Bearer ${token}` }
+  });
+  const data = await res.json();
+  const resumes = data.resumes || [];
+
+  let html = "";
+  resumes.forEach((r,i)=>{
+    html += `
+    <tr>
+      <td>${i+1}</td>
+      <td>${r.filename}</td>
+      <td>${r.score}</td>
+      <td>${r.skills.join(", ")}</td>
+      <td><button onclick="matchResume('${r._id}', event)">Match</button></td>
+    </tr>
+    `;
+  });
+  document.getElementById("resumeTable").innerHTML = html;
+  window.allResumes = resumes; // store for filtering
+}
+
+async function matchResume(id, event){
+  const job = document.getElementById("jobText").value;
+  if(!job){
+    alert("Enter job description");
+    return;
+  }
+  const button = event.currentTarget || event.target;
+  button.innerHTML = '<div class="loading"></div>';
+  button.disabled = true;
+  const token = localStorage.getItem("token");
+  const res = await fetch("/api/admin/match",{
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      "Authorization": `Bearer ${token}`
+    },
+    body:JSON.stringify({ resumeId:id, jobDescription:job })
+  });
+  const data = await res.json();
+  button.innerHTML = 'Match';
+  button.disabled = false;
+  document.getElementById("matchResult").innerHTML = `
+    <div class="match-result">
+      <h3>Match Result</h3>
+      <p><strong>Resume:</strong> ${data.match.resumeName}</p>
+      <p><strong>Match Score:</strong> ${data.match.score}%</p>
+      <p><strong>Matched Skills:</strong> ${data.match.matchedSkills.join(", ")}</p>
+      <p><strong>Missing Skills:</strong> ${data.match.missingSkills.join(", ")}</p>
+      <p><strong>Recommendation:</strong> ${data.match.score > 70 ? "Selected" : "Rejected"}</p>
+    </div>
+  `;
+  loadHistory();
+}
+
+async function loadHistory(){
+  const token = localStorage.getItem("token");
+  const res = await fetch("/api/admin/history", {
+    headers: { "Authorization": `Bearer ${token}` }
+  });
+  const data = await res.json();
+
+  let html = "";
+  data.forEach(h=>{
+    html += `
+    <tr>
+      <td>${h.resumeName}</td>
+      <td>${h.score}</td>
+      <td>${h.matchedSkills.join(", ")}</td>
+      <td>${h.missingSkills.join(", ")}</td>
+      <td>${new Date(h.createdAt).toLocaleString()}</td>
+      <td><button onclick="deleteMatch('${h._id}')">Delete</button></td>
+    </tr>
+    `;
+  });
+  document.getElementById("historyTable").innerHTML = html;
+}
+
+async function deleteMatch(id){
+  if(!confirm("Delete this record?")) return;
+  const token = localStorage.getItem("token");
+  await fetch(`/api/admin/history/${id}`, {
+    method: "DELETE",
+    headers: { "Authorization": `Bearer ${token}` }
+  });
+  loadHistory();
+}
+
+async function clearAll(){
+  if(!confirm("Clear entire history?")) return;
+  const token = localStorage.getItem("token");
+  const res = await fetch("/api/admin/history", {
+    headers: { "Authorization": `Bearer ${token}` }
+  });
+  const data = await res.json();
+  for(let h of data){
+    await fetch(`/api/admin/history/${h._id}`, {
+      method: "DELETE",
+      headers: { "Authorization": `Bearer ${token}` }
+    });
+  }
+  loadHistory();
+}
+
+async function loadStats(){
+  const token = localStorage.getItem("token");
+  const res = await fetch("/api/admin/resumes", {
+    headers: { "Authorization": `Bearer ${token}` }
+  });
+  const data = await res.json();
+  const resumes = data.resumes || [];
+
+  const totalResumes = resumes.length;
+  const avgScore = resumes.length ? (resumes.reduce((sum, r) => sum + r.score, 0) / resumes.length).toFixed(1) : 0;
+  const selected = resumes.filter(r => r.score > 70).length;
+  const rejected = totalResumes - selected;
+
+  document.getElementById("totalResumes").innerText = totalResumes;
+  document.getElementById("avgScore").innerText = avgScore + "%";
+
+  const ctx = document.getElementById("statsChart").getContext("2d");
+  new Chart(ctx, {
+    type: "doughnut",
+    data: {
+      labels: ["Selected", "Rejected"],
+      datasets: [{
+        data: [selected, rejected],
+        backgroundColor: ["#4CAF50", "#F44336"]
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: "top" },
+        title: { display: true, text: `Total Resumes: ${totalResumes}, Avg Score: ${avgScore}%` }
+      }
+    }
+  });
+}
+
+function filterResumes() {
+  const query = document.getElementById("searchResumes").value.toLowerCase();
+  const filtered = window.allResumes.filter(r => r.filename.toLowerCase().includes(query) || r.skills.some(s => s.toLowerCase().includes(query)));
+  let html = "";
+  filtered.forEach((r,i)=>{
+    html += `
+    <tr>
+      <td>${i+1}</td>
+      <td>${r.filename}</td>
+      <td>${r.score}</td>
+      <td>${r.skills.join(", ")}</td>
+      <td><button onclick="matchResume('${r._id}', event)">Match</button></td>
+    </tr>
+    `;
+  });
+  document.getElementById("resumeTable").innerHTML = html;
+}
+
+window.onload = function() {
+  loadResumes();
+  loadHistory();
+  loadStats();
+  document.getElementById("dashboard").style.display = "block";
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Signup - AI Resume Screener</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="login-box">
+    <h2>📝 User Signup</h2>
+    <input type="text" id="name" placeholder="Full Name">
+    <br><br>
+    <input type="text" id="username" placeholder="Username">
+    <br><br>
+    <input type="email" id="email" placeholder="Email">
+    <br><br>
+    <div class="password-wrapper">
+      <input type="password" id="password" placeholder="Password">
+      <button onclick="togglePassword(event)" class="toggle-password-btn">👁️‍🗨️</button>
+    </div>
+    <br><br>
+    <button onclick="signup()" class="full-width-btn">Sign Up</button>
+    <p>Already have an account? <a href="user-login.html">Login</a></p>
+  </div>
+  <script>
+    function togglePassword(event){
+      const passField = document.getElementById("password");
+      const btn = event.target;
+      if(passField.type === "password"){
+        passField.type = "text";
+        btn.innerText = "🙈";
+      } else {
+        passField.type = "password";
+        btn.innerText = "👁️‍🗨️";
+      }
+    }
+
+    async function signup() {
+      const name = document.getElementById("name").value.trim();
+      const username = document.getElementById("username").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value.trim();
+      if(!name || !username || !email || !password){
+        alert("Fill all fields");
+        return;
+      }
+      try {
+        const res = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, username, email, password })
+        });
+        const data = await res.json();
+        console.log("Signup Response:", data, "Status:", res.ok);
+        if (res.ok) {
+          alert("Signup successful! Please login.");
+          window.location.href = "user-login.html";
+        } else {
+          alert(data.message || "Signup Failed");
+        }
+      } catch (error) {
+        console.error("Signup Error:", error);
+        alert("Error connecting to server");
+      }
+    }
+  </script>
+</body>
+</html>
