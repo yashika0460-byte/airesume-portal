@@ -7,6 +7,13 @@ function isDatabaseReady() {
   return mongoose.connection.readyState === 1;
 }
 
+function getConfiguredAdminCredentials() {
+  return {
+    username: process.env.ADMIN_USERNAME,
+    password: process.env.ADMIN_PASSWORD
+  };
+}
+
 function signUserToken(user) {
   return jwt.sign(
     { id: user._id, role: user.role, name: user.name },
@@ -75,8 +82,14 @@ exports.login = async (req, res) => {
 
 exports.adminLogin = async (req, res) => {
   const { username, password } = req.body;
+  const configuredAdmin = getConfiguredAdminCredentials();
 
-  if (username === "admin" && password === "admin123") {
+  if (
+    configuredAdmin.username &&
+    configuredAdmin.password &&
+    username === configuredAdmin.username &&
+    password === configuredAdmin.password
+  ) {
     const token = jwt.sign({ role: "admin", name: "Admin" }, process.env.JWT_SECRET, {
       expiresIn: "1h"
     });
