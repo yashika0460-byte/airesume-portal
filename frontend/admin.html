@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="config.js"></script>
   <title>Admin Dashboard - AI Resume Screener</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -106,7 +107,7 @@ document.getElementById("adminName").innerText = localStorage.getItem("name") ||
 
 async function loadResumes(){
   const token = localStorage.getItem("token");
-  const res = await fetch("/api/admin/resumes", {
+  const res = await fetch(buildApiUrl("/api/admin/resumes"), {
     headers: { "Authorization": `Bearer ${token}` }
   });
   const data = await res.json();
@@ -138,7 +139,7 @@ async function matchResume(id, event){
   button.innerHTML = '<div class="loading"></div>';
   button.disabled = true;
   const token = localStorage.getItem("token");
-  const res = await fetch("/api/admin/match",{
+  const res = await fetch(buildApiUrl("/api/admin/match"),{
     method:"POST",
     headers:{
       "Content-Type":"application/json",
@@ -164,7 +165,7 @@ async function matchResume(id, event){
 
 async function loadHistory(){
   const token = localStorage.getItem("token");
-  const res = await fetch("/api/admin/history", {
+  const res = await fetch(buildApiUrl("/api/admin/history"), {
     headers: { "Authorization": `Bearer ${token}` }
   });
   const data = await res.json();
@@ -188,7 +189,7 @@ async function loadHistory(){
 async function deleteMatch(id){
   if(!confirm("Delete this record?")) return;
   const token = localStorage.getItem("token");
-  await fetch(`/api/admin/history/${id}`, {
+  await fetch(buildApiUrl(`/api/admin/history/${id}`), {
     method: "DELETE",
     headers: { "Authorization": `Bearer ${token}` }
   });
@@ -198,12 +199,12 @@ async function deleteMatch(id){
 async function clearAll(){
   if(!confirm("Clear entire history?")) return;
   const token = localStorage.getItem("token");
-  const res = await fetch("/api/admin/history", {
+  const res = await fetch(buildApiUrl("/api/admin/history"), {
     headers: { "Authorization": `Bearer ${token}` }
   });
   const data = await res.json();
   for(let h of data){
-    await fetch(`/api/admin/history/${h._id}`, {
+    await fetch(buildApiUrl(`/api/admin/history/${h._id}`), {
       method: "DELETE",
       headers: { "Authorization": `Bearer ${token}` }
     });
@@ -213,7 +214,7 @@ async function clearAll(){
 
 async function loadStats(){
   const token = localStorage.getItem("token");
-  const res = await fetch("/api/admin/resumes", {
+  const res = await fetch(buildApiUrl("/api/admin/resumes"), {
     headers: { "Authorization": `Bearer ${token}` }
   });
   const data = await res.json();

@@ -81,10 +81,6 @@ body {
   100% { box-shadow: 0 0 5px rgba(79, 70, 229, 0.3); }
 }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
 h1, h2, h3 {
   font-weight: 700;
   color: var(--text-main);
@@ -131,6 +127,51 @@ textarea, input[type="text"], input[type="password"], input[type="file"] {
 .analysis-source {
   font-size: 0.9rem;
   color: var(--text-muted);
+}
+
+.file-preview {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid var(--glass-border);
+  text-align: left;
+}
+
+.file-preview.empty {
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.preview-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.preview-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(79, 70, 229, 0.22);
+  color: #c7d2fe;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.preview-copy {
+  margin: 0;
+  color: var(--text-main);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .analysis-error {
@@ -359,6 +400,11 @@ button[onclick="clearAll()"]:hover {
   margin: 5px 0;
 }
 
+.chart-container {
+  height: 320px;
+  margin-top: 24px;
+}
+
 .loading {
   display: inline-block;
   width: 20px;
@@ -370,18 +416,14 @@ button[onclick="clearAll()"]:hover {
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); 
-
-    padding: 20px;
-    width: 100%;
-    margin-top: 30px;
-    box-sizing: border-box;
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 canvas {
-    width: 100% !important;
-    height: 100% !important;
-}
+  width: 100% !important;
+  height: 100% !important;
 }
 /* Custom Webkit Scrollbar */
 ::-webkit-scrollbar {

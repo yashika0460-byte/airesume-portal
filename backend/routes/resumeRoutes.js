@@ -1,14 +1,20 @@
 const express = require("express");
 const router = express.Router();
 const multer = require("multer");
+const fs = require("fs");
 const path = require("path");
 const { verifyToken } = require("../middleware/auth");
 
 const { uploadResume, getAllResumes } = require("../controllers/resumeController");
 
+const uploadDirectory = path.join(__dirname, "../uploads");
+if (!fs.existsSync(uploadDirectory)) {
+  fs.mkdirSync(uploadDirectory, { recursive: true });
+}
+
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    cb(null, path.join(__dirname, "../uploads"));
+    cb(null, uploadDirectory);
   },
   filename: function (req, file, cb) {
     cb(null, Date.now() + path.extname(file.originalname));
